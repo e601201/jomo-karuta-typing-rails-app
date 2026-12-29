@@ -118,7 +118,8 @@ Any non-zero exit is a failure. exit code は 1.3 と同じくファイルに落
 
 以下は ncu が最新へ引き上げるが、検証を壊す/実行環境と乖離するため採用しない。`package.json` の該当行を元のレンジに戻し、再度 `bun install` → 2.3 の検証をやり直す。**他のパッケージの更新はそのまま残す。**
 
-- **typescript**: TS7 は typescript-eslint 未対応で lint がクラッシュする（`tsc`＝`check` は通る）。typescript-eslint が TS>=7.1 に対応するまで元の `~6` 系に据え置き（追跡: typescript-eslint#10940）。
+- **typescript**: TS7 は typescript-eslint 未対応で lint がクラッシュする（`tsc`＝`check` は通る）。typescript-eslint が TS>=7.1 に対応するまで元の `~6` 系に据え置き（追跡: typescript-eslint#10940）。対応したかどうかは、`bun install` 後に `grep '"typescript"' node_modules/typescript-eslint/package.json` で出る peer レンジ（8.79.0 時点で `>=4.8.4 <6.1.0`）で判断する。
+  - **`@typescript/native` では解決しない。** typescript-eslint 8.79 から optional peer `@typescript/native`（`npm:typescript@>=7.1.2 <7.2.0` の alias）が見えるが、これは型情報付きルール用の実験的 backend（`parserOptions.projectService.EXPERIMENTAL_backend: 'tsgo'`）で、パースは引き続き従来の `typescript`（<6.1）を `require` する。このリポジトリは型情報なしの `ts.configs.recommended` なので使われない。alias を devDependencies に足すと check / lint / test は通るが（2026-12 に確認済み）、それは `node_modules/.bin/tsc` が bin 名の衝突で TS7 側を指すだけ — check だけ TS7・eslint とエディタは TS6 という不一致になり、どちらの `tsc` が勝つかも保証されない。採用しない。
 - **@types/node**: ランタイムの Node major に合わせる。ncu が `node --version` の major より新しい major を出してきたら、元のレンジに据え置き（例: Node v26 で `@types/node` 28 が出たら `^26` 系のまま。上げるとランタイムに無い API の型が入り、実行時エラーを型で隠す）。Node 自体を上げた後は、その major まで `@types/node` を上げてよい。`engines` / `.node-version` の固定は無いので `node --version` が正（Node は `n` で管理、`/usr/local` 配下で `sudo n install <major>` が要る）。
 
 据え置いた major は、コミット本文の「意図的に見送り」節に理由付きで列挙する。ここに挙げていない major（例: `@testing-library/jest-dom` の 6→7）は、2.3 の検証（check / lint / test）がすべて通るなら採用してよい。
